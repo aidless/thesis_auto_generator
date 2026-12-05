@@ -86,6 +86,15 @@ class ReferenceFetcher:
         query = " ".join(tech_keywords)
         logger.info(f"文献检索: query='{query}' (原始: {keywords})")
 
+        # 类 docstring 与 README 承诺的 LRU 缓存：同一组关键词重复检索不再打 API。
+        # （2026-12-05 五问审计实测：此前这里没有查缓存，_get_cached/_set_cache 写好了
+        #   却无人调用，重复检索每次都要再付 3 秒限流等待。）
+        cache_key = f"{query}:{limit}"
+        cached = self._get_cached(cache_key)
+        if cached is not None:
+            logger.info(f"缓存命中: {cache_key}（{len(cached)} 篇）")
+            return list(cached)
+
         # 尝试 Semantic Scholar
         refs = self._search_semantic_scholar(query, limit * 2)  # 多取一些，后续过滤
         if refs:
@@ -103,7 +112,12 @@ class ReferenceFetcher:
         else:
             logger.warning(f"两 API 均无结果或全部被过滤: query='{query}'")
 
-        return refs[:limit]
+        result = refs[:limit]
+        # 只缓存非空结果：上游临时失败（429/超时）返回空列表时不要把空结果记住，
+        # 否则一次限流会让该关键词在后续调用里永久返回空。
+        if result:
+            self._set_cache(cache_key, result)
+        return result
 
     @staticmethod
     def _extract_tech_keywords(

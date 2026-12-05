@@ -11,6 +11,7 @@
 import sys
 import os
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -193,6 +194,25 @@ class TestConstants(unittest.TestCase):
     def test_template_dir_exists(self):
         """测试 TEMPLATE_DIR 常量"""
         self.assertIsInstance(config.TEMPLATE_DIR, str)
+
+
+class TestBlankEnvValues(unittest.TestCase):
+    """空字符串环境变量（`.env` 里 `KEY=` 形式）不得让加载崩，回落默认值。"""
+
+    def test_blank_max_tokens_falls_back(self):
+        with mock.patch.dict(os.environ, {"MAX_TOKENS_PER_CHAPTER": ""}):
+            cfg = config.load_config()
+        self.assertEqual(cfg.max_tokens_per_chapter, 4096)
+
+    def test_blank_word_count_falls_back(self):
+        with mock.patch.dict(os.environ, {"DEFAULT_WORD_COUNT": "  "}):
+            cfg = config.load_config()
+        self.assertEqual(cfg.target_word_count, 15000)
+
+    def test_blank_temperature_falls_back(self):
+        with mock.patch.dict(os.environ, {"DEFAULT_TEMPERATURE": ""}):
+            cfg = config.load_config()
+        self.assertEqual(cfg.temperature, 0.7)
 
 
 if __name__ == "__main__":

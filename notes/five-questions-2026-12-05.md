@@ -182,7 +182,7 @@
 原测试 `test_very_short_limit` 用 `truncate_text("很长的文本", 5)` —— 5 ≥ 3，**永远测不到这个边界**。
 
 **② README 口径与引用诚实性门（新增 `tests/test_repo_hygiene.py`，4/4 先红后绿）。**
-初始 4 条全红：当前套件声明 6 处写 `195`（实际 200）、文件数写 `6`（实际 8）、
+初始 4 条全红：当前套件声明 6 处写 `195`（实际 202）、文件数写 `6`（实际 9）、
 历史行写 `195/195 测试通过` 而 `docs/system-report.md:3` 实际是 `**测试**：189/189`、
 以及自检表把 `Report header test count = 195/195` 指向 `docs/system-report.md:3`
 （那一行是 `189/189`，即**引用指向反证**）。
@@ -248,7 +248,7 @@
 2. **重模型进程级单例**。`PlagiarismChecker()` 每次重建占 84.7%（n=200）到 99.3%（n=120）的墙钟，
    这是纯架构浪费；一个模块级 `_get_checker()` 惰性单例就能消掉那 17.28 s，且不需要碰算法。
 3. **「声明 → 实现 → 门」三者同源**。本轮三处修复里有两次是「声明与实现不一致」
-   （README 195 vs 200、README 宣称 LRU 缓存但零调用）。现在的 `tests/test_repo_hygiene.py`
+   （README 195 vs 实际条数、README 宣称 LRU 缓存但零调用）。现在的 `tests/test_repo_hygiene.py`
    是事后补的补救；正解是让 README 里的每个数字都由生成器写入，人只写 `{{suite_size}}`。
 
 ## 第 2 轮 · 六 Q5 顶级工程师打磨（只列有判据的差距）
@@ -256,9 +256,11 @@
 1. `truncate_text` 的长度契约已修并加边界测试（见上）。此前它是**静默错**：
    调用方传小预算会拿到更长字符串，没有任何异常。
 2. 数字单一来源：`eval/cases.jsonl` 的 TST-01 是套件规模快照，加一个测试文件就要同步
-   三处（`7|195|63` → `8|200|63`），实际两次踩坑（19/20 → 20/20）。
+   三处（`7|195|63` → `8|200|63` → `9|202|63`），实际踩坑三次（19/20 → 20/20 → 又因新增测试文件再红一次）。
+   **这个门自己把结论证明了**：加完 `test_repo_hygiene.py` + `test_reference_fetcher.py` 后，
+   它立刻红着报「README 声明的 200 与实际 202 不符」——写死的数字必然漂移。
    应改为运行时计算，而不是把数字写进期望值。
-3. `docs/system-report.md:290` 的目录树仍写 `6 files, 189 tests`，README 已说 200 ——
+3. `docs/system-report.md:290` 的目录树仍写 `6 files, 189 tests`，README 已说 202 ——
    报告是历史快照可以保留 189，但必须在该文件显式标注「历史快照，当前口径见 README」。
 4. CI 两个测试入口并存（`checks.yml:17` 用 `unittest discover`、`ci.yml:41` 用 pytest），
    且 pytest 在仓根会 INTERNALERROR（`gradio/oauth.py:13` 导入 `HfFolder`）。

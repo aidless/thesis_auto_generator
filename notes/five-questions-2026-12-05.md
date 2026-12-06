@@ -296,3 +296,11 @@ GPU 上 `st_model.encode` 耗时（本机 CPU，n=300 为 1.57 s）。
 - 待办 6 已做：新增 `pytest.ini`（`testpaths = tests`），`.github/workflows/checks.yml`
   安装 pytest 并改跑 `python -m pytest -q`（commit `e8e1521`）；仓根 `python -m pytest -q`
   → **202 passed in 3.24 s**，不再导入 `app.py`/gradio（修前 INTERNALERROR 的根因即此）。
+
+## 落地记录（2026-12-05 第四轮）
+
+- 待办 7 已做：新增 `config.py::_env_bool`，`async_mode=_env_bool("ASYNC_MODE", DEFAULT_ASYNC_MODE)`；
+  空/空白=默认，1/true/yes/on=真，0/false/no/off=假，其他 ValueError（旧实现裸 os.getenv，
+  `on` 不支持且拼错静默关闭）。`tests/test_config.py::TestEnvBool` 4 条。
+- 套件 202→206（新增 4 条）；README 全部当前口径、live 表时间、`eval/cases.jsonl` TST-01
+  同步为 `9|206|63`；仓根 `python -m pytest -q` → **206 passed**，eval **20/20**。

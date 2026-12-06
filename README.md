@@ -1,5 +1,8 @@
 # 论文自动生成系统 (Thesis Auto Generator)
 
+<!-- claim:tests=206 -->
+<!-- claim:py_files=50 -->
+<!-- claim:py_lines=13305 -->
 > **English TL;DR**: A graduation-thesis writing engine that turns a topic and keywords into a DOCX manuscript with real-reference lookup, three-line tables, and a three-agent blind review. The committed `docs/system-report.md` records three historical end-to-end generations and a 189/189 test run; this U1 pass re-ran the test suite locally but did **not** re-run generation (it needs a DeepSeek API key and 3–4 minutes per thesis).
 
 [![CI](https://github.com/aidless/thesis_auto_generator/actions/workflows/checks.yml/badge.svg)](https://github.com/aidless/thesis_auto_generator/actions/workflows/checks.yml)

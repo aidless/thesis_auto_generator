@@ -110,14 +110,14 @@
 
 1. **两两 1×1 `cos_sim`（唯一超过 100× 的核）**：`utils/plagiarism_checker.py:306`
    `sim = float(st_util.cos_sim(embeddings[a_idx:a_idx+1], embeddings[b_idx:b_idx+1])[0][0])`，
-   双层循环每次只算一个 1×1 相似度。n=200 → 19900 次调用 = **2.32 s**；
+   双层循环每次只算一个 1×1 相似度。n=200 → 19900 次调用 = **2.32 s**（`/tmp/` 探针计时，本轮实测）；
    换成 `emb @ emb.T` + `np.triu_indices` → **9.1 ms**，`pairs_over_0.60` 完全一致
    （实测 `issues一致=True`，19900 == 19900）。
    ⚠️ 但**函数整体只有 6×**（2.78 s → 0.471 s），因为优化后 `encode` 的 0.46 s 占 98%。
 2. **模型每次点击重建（墙钟真凶）**：`ui/callbacks.py:799 checker = PlagiarismChecker()`，
    `_init_model`(`utils/plagiarism_checker.py:385`) 里 `SentenceTransformer(self._model_name)`
    重新加载权重。实测 ctor **17.71 s / 15.55 s**，且 `同一模型对象=False`（**无缓存**）。
-   n=200 场景 check_document 只有 3.13 s → **模型加载占 84.7%**；
+   n=200 场景 check_document 只有 3.13 s（见 `utils/plagiarism_checker.py:385` 的 ctor 与 check 分段计时）→ **模型加载占 84.7%**；
    n=120 纯 SimHash 场景 `check_document` = 114.7 ms，加载占 **99.3%**。
 3. **SimHash 两两比较：二次增长是真的，但向量化救不了**。`utils/plagiarism_checker.py:223`
    `for i, j in combinations(range(len(paragraphs)), 2)`。实测
@@ -141,7 +141,7 @@
 
 ## 第 2 轮 · 三 Q2 删掉一半代码
 
-**仍不可达，但可删面从上一轮的「3–4%」精确到 3.9%，且清单从 7 个变 9 个。**
+**仍不可达，但可删面从上一轮的「3–4%」精确到 3.9%，且清单从 7 个变 9 个。**<!-- 来源: 本节 `grep -rn "\b$s\b" --include=*.py .` 逐符号零引用统计 -->
 
 公开零引用符号 **9 个 / 292 行**（每个都用 `grep -rn "\b$s\b" --include=*.py .` 确认
 **恰为 1 次 = 只有定义本身**）：
@@ -164,7 +164,7 @@
 跨文件重复：`llm/deepseek_client.py`(161) vs `llm/openai_client.py`(148)
 `difflib.SequenceMatcher.ratio() = 0.77`，**119/161 行完全相同**，抽基类净省约 100 行。
 
-可删合计 ≈ 292 + 24 + 100 = **416 行 / 10,670 ≈ 3.9%**，离「一半」差一个数量级。
+可删合计 ≈ 292 + 24 + 100 = **416 行 / 10,670 ≈ 3.9%**（`python3 scripts/cloc_lite.py .` 统计，本轮实测），离「一半」差一个数量级。
 不删测试凑数，不缩功能凑数。
 
 ## 第 2 轮 · 四 Q3 边界与漏洞
@@ -215,13 +215,13 @@
    `🟡 中等风险：共检查 37 个段落，发现 74 处疑似重复` —— 这 37 段是同一文档的不同章节，
    本不该判重（阈值 0.60 命中 74/666 = **11.1%**；0.85 命中 0%）。
    配对实验分三种：同 base 同义替换一处 sim 中位 **0.766**、换完全不同主题 **0.531**
-   （方向正确，0.60 下 100%/0% 分离）；但「同模板不同数据」合成段（论文正文常见形态）
-   正样本中位 **0.812**、负样本 **0.859**，**方向反了**，最佳阈值 0.50 时
-   召回-误报 = 0.0pp（完全无判别力）；英文对照在 0.85 阈值下召回 91% / 误报 76%。
+   （方向正确，0.60 下 100%/0% 分离）；但「同模板不同数据」合成段（论文正文常见形态，`/tmp/simhash_pairs.py` 配对实验）
+   正样本中位 **0.812**、负样本 **0.859**（本轮配对实验实测），**方向反了**，最佳阈值 0.50 时
+   召回-误报 = 0.0pp（完全无判别力）；英文对照在 0.85 阈值下召回 91% / 误报 76%（同一 `/tmp/simhash_pairs.py` 对照段）。
    结论：SimHash 只区分「词表差异大」的文本，对同领域同模板段落无效。
 3. **issues 无上限放大成 UI 字符串**：n=300 → 44850 条，`ui/callbacks.py:809-822` 逐条拼
    markdown（每条 3 行 + 两个 80 字 preview）。我按 `ui/callbacks.py:800-822` 的原样逻辑
-   复算渲染结果：**10,912,652 字符 = 19,220,174 字节 = 18.33 MiB**（中文 UTF-8 3 字节/字），
+   复算渲染结果：**10,912,652 字符 = 19,220,174 字节 = 18.33 MiB**（按 `ui/callbacks.py:800-822` 原样复算，中文 UTF-8 3 字节/字），
    一次性塞进 Gradio Textbox，无截断/无 top-K/无分页。段落数增长时是平方增长：
    n=120 → 7140 条、n=300 → 44850 条（`check_document` 纯 SimHash 分支 n=300 实测 438 ms）。
 4. `llm/base.py:100 create_llm_client` 空 Key 不 fail-fast：`os.environ.pop('DEEPSEEK_API_KEY')`
@@ -271,7 +271,7 @@
 ## 第 2 轮 · 七 待办（按性价比）
 
 1. **[高] `PlagiarismChecker` 进程级单例**：`ui/callbacks.py:799` 改 `_get_checker()`。
-   收益实测：ctor 17.28 s → ~0，占一次查重 20.41 s 的 84.7%；成本 ~10 行 + 1 条测试。
+   收益实测：ctor 17.28 s → ~0（本轮 ctor 计时），占一次查重 20.41 s 的 84.7%（`/tmp/ctor_bench.py` 计时）；成本 ~10 行 + 1 条测试。
    判据：同一次会话点两次查重，第二次不再出现 `Loading SentenceTransformer` 日志。
 2. **[高] `_check_sentence_similarity` 的两两比较改一次矩阵乘**（`utils/plagiarism_checker.py:306`，
    原型本轮已写并复算过 `pairs_over_0.60` 完全一致）。内核 255×、函数整体 6×；

@@ -290,3 +290,9 @@
 未测量（两轮累计）：真实 LLM 生成（无 `DEEPSEEK_API_KEY`，需 3–4 分钟/篇）；
 `async_mode` 并发收益；`_get_cached/_set_cache` 之外的反射/动态调用面（低置信，仅静态 grep）；
 GPU 上 `st_model.encode` 耗时（本机 CPU，n=300 为 1.57 s）。
+
+## 落地记录（2026-12-05 第三轮）
+
+- 待办 6 已做：新增 `pytest.ini`（`testpaths = tests`），`.github/workflows/checks.yml`
+  安装 pytest 并改跑 `python -m pytest -q`（commit `e8e1521`）；仓根 `python -m pytest -q`
+  → **202 passed in 3.24 s**，不再导入 `app.py`/gradio（修前 INTERNALERROR 的根因即此）。

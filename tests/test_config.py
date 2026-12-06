@@ -217,3 +217,39 @@ class TestBlankEnvValues(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvBool(unittest.TestCase):
+    """ASYNC_MODE 等布尔环境变量：空=默认、on/yes/1=True、0/off=False、乱写=ValueError。"""
+
+    def setUp(self):
+        self._saved = os.environ.get("ASYNC_MODE")
+
+    def tearDown(self):
+        if self._saved is None:
+            os.environ.pop("ASYNC_MODE", None)
+        else:
+            os.environ["ASYNC_MODE"] = self._saved
+
+    def _cfg(self, value):
+        if value is None:
+            os.environ.pop("ASYNC_MODE", None)
+        else:
+            os.environ["ASYNC_MODE"] = value
+        return config.load_config()
+
+    def test_blank_falls_back_to_default(self):
+        self.assertFalse(self._cfg("").async_mode)
+        self.assertFalse(self._cfg("   ").async_mode)
+
+    def test_truthy_spellings(self):
+        for v in ("1", "true", "TRUE", "yes", "on"):
+            self.assertTrue(self._cfg(v).async_mode, v)
+
+    def test_falsy_spellings(self):
+        for v in ("0", "false", "no", "off"):
+            self.assertFalse(self._cfg(v).async_mode, v)
+
+    def test_unknown_value_is_loud(self):
+        with self.assertRaises(ValueError):
+            self._cfg("maybe")

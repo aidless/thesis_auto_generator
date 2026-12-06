@@ -63,13 +63,13 @@
 描述"）、方法 **32/10 major_revision**、规范性 **27/10 major_revision** ——
 盲审 Agent 诚实且具体。
 
-测试套件：**202/202 通过**（`python -m pytest tests/ -q`）。
+测试套件：**206/206 通过**（`python -m pytest tests/ -q`）。
 
 ## 边界（证明什么 / 不证明什么）
 
 **证明什么：**
 - 引擎能在给定主题 + 关键词下，端到端产出**结构完整、含真实文献与格式合规**
-  的 .docx 初稿（三次实测 + 202 项单测佐证）。
+  的 .docx 初稿（三次实测 + 206 项单测佐证）。
 - 盲审 Agent 能区分「工程报告」与「学术研究」，且不给模板化废话。
 
 **不证明什么：**
@@ -106,11 +106,11 @@ python app.py --check
 ## 测试与可复算
 
 ```bash
-python -m pytest tests/ -q           # 202 项单测，全部通过
+python -m pytest tests/ -q           # 206 项单测，全部通过
 python check_env.py                  # 环境自检（含 gradio 依赖坑检测）
 ```
 
-- 上述 202 项来自 `tests/` 下 9 个测试文件，纯离线、无需 API key。
+- 上述 206 项来自 `tests/` 下 9 个测试文件，纯离线、无需 API key。
 - `docs/system-report.md` §5 的三次实测数字来自 `run_e2e_v3.py` 的端到端跑批
   （需真实 DeepSeek key 才能复现，成本约 ¥0.06/篇）；该脚本在仓库内可直接
   运行：`python run_e2e_v3.py`。
@@ -134,7 +134,7 @@ core/
 llm/                      # DeepSeek / OpenAI 客户端抽象
 prompts/                  # 大纲 / 章节 / 文献 / 盲审 prompt
 ui/                       # Gradio 组件 / tabs / 回调
-tests/                    # 202 项单测（离线）
+tests/                    # 206 项单测（离线）
 data/templates/           # 内置 .docx 模板
 ```
 
@@ -215,7 +215,7 @@ Blind-review scores on the v2.1 output (same report):
 
 | Live check | Value | Source |
 |---|---|---|
-| Unit tests, executed for this pass | **202 passed in 2.71s** | `python3 -m pytest tests/ -q` (exit 0) |
+| Unit tests, executed for this pass | **206 passed in 3.17s** | `python3 -m pytest tests/ -q` (exit 0) |
 | Test files under `tests/` | 9 | live `glob test_*.py` |
 | Report header test count | `189/189` | `docs/system-report.md:3` |
 
@@ -223,7 +223,7 @@ Blind-review scores on the v2.1 output (same report):
 
 ```bash
 python3 -m pytest tests/ -q
-# 202 passed in 2.71s
+# 206 passed in 3.17s
 ```
 
 **NOT YET MEASURED in this pass**: an end-to-end thesis generation. It needs a

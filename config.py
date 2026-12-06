@@ -70,6 +70,22 @@ def _env_str(name: str, default: str) -> str:
     return raw if raw else default
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    """读布尔环境变量；空串=未设置，未知取值=ValueError（不静默当 False）。
+
+    2026-12-05 五问审计：`ASYNC_MODE` 之前是裸 `os.getenv(...).lower() in (...)`，
+    `"on"`/`"yes"` 一半支持一半不支持，拼错则静默关闭异步，和同文件其他字段口径不一致。
+    """
+    raw = (os.getenv(name) or "").strip().lower()
+    if not raw:
+        return default
+    if raw in ("1", "true", "yes", "on", "y", "t"):
+        return True
+    if raw in ("0", "false", "no", "off", "n", "f"):
+        return False
+    raise ValueError(f"{name} must be a boolean (got {raw!r}); use 1/0/true/false/on/off")
+
+
 def load_config() -> GenerationConfig:
     """从环境变量加载配置，返回 GenerationConfig 实例
 
@@ -95,7 +111,7 @@ def load_config() -> GenerationConfig:
         temperature=_env_float("DEFAULT_TEMPERATURE", DEFAULT_TEMPERATURE),
         max_tokens_per_chapter=_env_int("MAX_TOKENS_PER_CHAPTER", DEFAULT_MAX_TOKENS_PER_CHAPTER),
         # P1 新增
-        async_mode=os.getenv("ASYNC_MODE", str(DEFAULT_ASYNC_MODE)).lower() in ("true", "1", "yes"),
+        async_mode=_env_bool("ASYNC_MODE", DEFAULT_ASYNC_MODE),
         redis_url=os.getenv("REDIS_URL", DEFAULT_REDIS_URL),
         celery_broker_url=os.getenv("CELERY_BROKER_URL", DEFAULT_CELERY_BROKER_URL),
         semantic_scholar_api_key=os.getenv("SEMANTIC_SCHOLAR_API_KEY", DEFAULT_SEMANTIC_SCHOLAR_API_KEY),

@@ -5,7 +5,7 @@
 支持独立运行或作为模块导入（`--check` 模式调用）。
 
 检查项：
-- Python 版本 (3.10-3.13)
+- Python 版本 (3.10-3.14)
 - 所有依赖包是否已安装
 - 关键文件完整性
 - API Key 配置状态
@@ -19,8 +19,10 @@ from typing import List, Dict
 
 # ── 颜色输出 ──────────────────────────────────────────────
 
+
 class Color:
     """终端颜色转义码"""
+
     GREEN = "\033[92m"
     YELLOW = "\033[93m"
     RED = "\033[91m"
@@ -42,7 +44,7 @@ class Color:
 
     @classmethod
     def title(cls, text: str) -> str:
-        return f"\n{cls.BOLD}{cls.CYAN}{'='*60}{cls.RESET}\n{cls.BOLD}{cls.CYAN}  {text}{cls.RESET}\n{cls.BOLD}{cls.CYAN}{'='*60}{cls.RESET}"
+        return f"\n{cls.BOLD}{cls.CYAN}{'=' * 60}{cls.RESET}\n{cls.BOLD}{cls.CYAN}  {text}{cls.RESET}\n{cls.BOLD}{cls.CYAN}{'=' * 60}{cls.RESET}"
 
 
 # ── 项目根目录 ────────────────────────────────────────────
@@ -85,18 +87,19 @@ class EnvironmentChecker:
         ver_str = f"Python {ver.major}.{ver.minor}.{ver.micro}"
         print(f"\n📌 检测到 {ver_str}")
 
-        if (3, 10) <= (ver.major, ver.minor) <= (3, 13):
+        if (3, 10) <= (ver.major, ver.minor) <= (3, 14):
             self.oks.append(ver_str)
             print(Color.ok(f"{ver_str} — 兼容"))
         else:
-            self.errors.append(f"Python 版本不兼容: {ver_str}，需要 3.10-3.13")
-            self.fix_commands.append("安装 Python 3.10-3.13: https://python.org/downloads")
-            print(Color.err(f"{ver_str} — 不兼容，需要 3.10-3.13"))
+            self.errors.append(f"Python 版本不兼容: {ver_str}，需要 3.10-3.14")
+            self.fix_commands.append("安装 Python 3.10-3.14: https://python.org/downloads")
+            print(Color.err(f"{ver_str} — 不兼容，需要 3.10-3.14"))
 
         # Python 3.13 特殊警告
         if (ver.major, ver.minor) == (3, 13):
             try:
                 import audioop
+
                 self.oks.append("Python 3.13 audioop 兼容补丁已应用")
             except ImportError:
                 self.warnings.append("Python 3.13 缺少 audioop（pyaudioop shim 未安装）")
@@ -232,6 +235,7 @@ class EnvironmentChecker:
             example = PROJECT_ROOT / ".env.example"
             if example.exists():
                 import shutil
+
                 shutil.copy(example, env_path)
                 print(Color.ok("已从 .env.example 创建 .env，请编辑填入 API Key"))
             else:
@@ -329,12 +333,17 @@ class EnvironmentChecker:
             print(f"\n{Color.GREEN}{Color.BOLD}🎉 环境完美，可以直接启动！{Color.RESET}")
             print("   启动命令: python app.py")
         elif error_count == 0:
-            print(f"\n{Color.YELLOW}{Color.BOLD}⚠️  环境基本就绪，存在 {warn_count} 个警告，建议修复后再启动。{Color.RESET}")
+            print(
+                f"\n{Color.YELLOW}{Color.BOLD}⚠️  环境基本就绪，存在 {warn_count} 个警告，建议修复后再启动。{Color.RESET}"
+            )
         else:
-            print(f"\n{Color.RED}{Color.BOLD}❌ 环境存在 {error_count} 个严重问题，请先修复再启动。{Color.RESET}")
+            print(
+                f"\n{Color.RED}{Color.BOLD}❌ 环境存在 {error_count} 个严重问题，请先修复再启动。{Color.RESET}"
+            )
 
 
 # ── 入口 ──────────────────────────────────────────────────
+
 
 def main():
     """独立运行入口"""

@@ -55,7 +55,10 @@ jobs:
           set -euo pipefail
           python check_env.py
           python -m pip uninstall -y gradio
-          python -c "import importlib.util as u; assert u.find_spec('gradio') is None"
+          if python -m pip show gradio > /dev/null 2>&1; then
+            echo 'Gradio distribution still installed after uninstall'
+            exit 1
+          fi
           if python check_env.py > "$RUNNER_TEMP/missing-gradio.log" 2>&1; then
             echo 'Expected the missing Gradio dependency to fail the check'
             exit 1

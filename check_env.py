@@ -152,7 +152,10 @@ class EnvironmentChecker:
             import_name = import_map.get(pkg_name, pkg_name.replace("-", "_"))
 
             try:
-                importlib.import_module(import_name)
+                module = importlib.import_module(import_name)
+                # 卸载后残留的命名空间仍能 import，但没有应用依赖的 Blocks。
+                if pkg_name == "gradio" and not hasattr(module, "Blocks"):
+                    raise ImportError("gradio.Blocks is unavailable")
                 ok_count += 1
             except ImportError:
                 fail_count += 1

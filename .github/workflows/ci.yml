@@ -1,14 +1,4 @@
-# CI for thesis_auto_generator
-# Runs the test suite and the environment check the generator needs.
-#
-# Scope note, verified on 2026-10-05: check_env.py:151-162 decides "dependency
-# installed" by calling importlib.import_module on each name in requirements.txt.
-# gradio is in that file, but gradio 4.44 imports huggingface_hub's HfFolder, which
-# was removed in hub >= 1.0. So a clean runner resolves hub to the newest release,
-# the import raises ImportError, and check_env.py reports "gradio 未安装" even though
-# gradio is present and pip says it is installed. Pinning the transitive dependency
-# to the last pre-1.0 release is what makes this repository's own check able to pass.
-# requirements.txt should pin it too; that is a repository change, reported here.
+# Resolve Gradio 5 and its dependencies together. Test missing imports directly.
 name: CI
 
 on:
@@ -40,8 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
-          # gradio 4.44 -> huggingface_hub<1.0 (HfFolder was removed in 1.0)
-          pip install 'huggingface_hub<1.0'
+          python -m pip check
       - name: Run the test suite
         run: python -m pytest -q
       - name: check_env.py
@@ -49,9 +38,6 @@ jobs:
 
   mutation-control:
     timeout-minutes: 30
-    # Proves the environment gate can fail: with the pinned hub removed, the gradio
-    # import breaks and check_env.py must exit non-zero. Without this the pin above
-    # would be an untested claim.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -62,18 +48,22 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install 'huggingface_hub<1.0'
+          python -m pip check
       - name: Break the gradio import and require check_env.py to fail
         shell: bash
         run: |
           set -euo pipefail
-          # Roll hub forward to the version whose API gradio 4.44 cannot use.
-          python -m pip install --upgrade 'huggingface_hub>=1.0' >/dev/null
-          if python check_env.py; then
-            echo 'FAIL: check_env.py still passed with an unimportable gradio'
+          python check_env.py
+          python -m pip uninstall -y gradio
+          if python -m pip show gradio > /dev/null 2>&1; then
+            echo 'Gradio distribution still installed after uninstall'
             exit 1
           fi
-          echo 'OK: check_env.py detected the broken dependency'
+          if python check_env.py > "$RUNNER_TEMP/missing-gradio.log" 2>&1; then
+            echo 'Expected the missing Gradio dependency to fail the check'
+            exit 1
+          fi
+          grep -q 'gradio .*未安装' "$RUNNER_TEMP/missing-gradio.log"
 
   secret-scan:
     timeout-minutes: 30

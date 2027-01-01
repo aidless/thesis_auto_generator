@@ -1,9 +1,13 @@
 {
  "total": 20,
- "passed": 20,
- "failed": 0,
+ "passed": 19,
+ "failed": 1,
  "selftest": false,
- "failed_by_axis": {},
+ "failed_by_axis": {
+  "kg/图谱统计": [
+   "KG-01"
+  ]
+ },
  "results": [
   {
    "id": "TXT-01",
@@ -68,8 +72,8 @@
   {
    "id": "KG-01",
    "axis": "kg/图谱统计",
-   "ok": true,
-   "detail": "3|2|0.3333|2"
+   "ok": false,
+   "detail": "raised ImportError: networkx 未安装，无法使用 KnowledgeGraph"
   },
   {
    "id": "REF-01",
@@ -93,7 +97,7 @@
    "id": "TST-01",
    "axis": "tests/套件规模",
    "ok": true,
-   "detail": "6|189|63"
+   "detail": "10|207|63"
   },
   {
    "id": "CFG-01",

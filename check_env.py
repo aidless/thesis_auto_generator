@@ -5,24 +5,24 @@
 支持独立运行或作为模块导入（`--check` 模式调用）。
 
 检查项：
-- Python 版本 (3.10-3.13)
+- Python 版本 (3.10-3.14)
 - 所有依赖包是否已安装
 - 关键文件完整性
 - API Key 配置状态
 - 数据目录和临时目录可写性
 """
 
-import os
 import sys
 import importlib
-import subprocess
 from pathlib import Path
-from typing import List, Tuple, Dict
+from typing import List, Dict
 
 # ── 颜色输出 ──────────────────────────────────────────────
 
+
 class Color:
     """终端颜色转义码"""
+
     GREEN = "\033[92m"
     YELLOW = "\033[93m"
     RED = "\033[91m"
@@ -44,7 +44,7 @@ class Color:
 
     @classmethod
     def title(cls, text: str) -> str:
-        return f"\n{cls.BOLD}{cls.CYAN}{'='*60}{cls.RESET}\n{cls.BOLD}{cls.CYAN}  {text}{cls.RESET}\n{cls.BOLD}{cls.CYAN}{'='*60}{cls.RESET}"
+        return f"\n{cls.BOLD}{cls.CYAN}{'=' * 60}{cls.RESET}\n{cls.BOLD}{cls.CYAN}  {text}{cls.RESET}\n{cls.BOLD}{cls.CYAN}{'=' * 60}{cls.RESET}"
 
 
 # ── 项目根目录 ────────────────────────────────────────────
@@ -87,18 +87,19 @@ class EnvironmentChecker:
         ver_str = f"Python {ver.major}.{ver.minor}.{ver.micro}"
         print(f"\n📌 检测到 {ver_str}")
 
-        if (3, 10) <= (ver.major, ver.minor) <= (3, 13):
+        if (3, 10) <= (ver.major, ver.minor) <= (3, 14):
             self.oks.append(ver_str)
             print(Color.ok(f"{ver_str} — 兼容"))
         else:
-            self.errors.append(f"Python 版本不兼容: {ver_str}，需要 3.10-3.13")
-            self.fix_commands.append("安装 Python 3.10-3.13: https://python.org/downloads")
-            print(Color.err(f"{ver_str} — 不兼容，需要 3.10-3.13"))
+            self.errors.append(f"Python 版本不兼容: {ver_str}，需要 3.10-3.14")
+            self.fix_commands.append("安装 Python 3.10-3.14: https://python.org/downloads")
+            print(Color.err(f"{ver_str} — 不兼容，需要 3.10-3.14"))
 
         # Python 3.13 特殊警告
         if (ver.major, ver.minor) == (3, 13):
             try:
                 import audioop
+
                 self.oks.append("Python 3.13 audioop 兼容补丁已应用")
             except ImportError:
                 self.warnings.append("Python 3.13 缺少 audioop（pyaudioop shim 未安装）")
@@ -108,7 +109,7 @@ class EnvironmentChecker:
 
     def _check_dependencies(self) -> None:
         """检查 requirements.txt 中的依赖"""
-        print(f"\n📦 检查依赖包...")
+        print("\n📦 检查依赖包...")
         req_path = PROJECT_ROOT / "requirements.txt"
 
         if not req_path.exists():
@@ -151,7 +152,10 @@ class EnvironmentChecker:
             import_name = import_map.get(pkg_name, pkg_name.replace("-", "_"))
 
             try:
-                importlib.import_module(import_name)
+                module = importlib.import_module(import_name)
+                # 卸载后残留的命名空间仍能 import，但没有应用依赖的 Blocks。
+                if pkg_name == "gradio" and not hasattr(module, "Blocks"):
+                    raise ImportError("gradio.Blocks is unavailable")
                 ok_count += 1
             except ImportError:
                 fail_count += 1
@@ -171,7 +175,7 @@ class EnvironmentChecker:
 
     def _check_key_files(self) -> None:
         """检查关键文件完整性"""
-        print(f"\n📁 检查关键文件...")
+        print("\n📁 检查关键文件...")
         key_files = [
             "app.py",
             "config.py",
@@ -226,7 +230,7 @@ class EnvironmentChecker:
 
     def _check_api_key(self) -> None:
         """检查 API Key 配置"""
-        print(f"\n🔑 检查 API Key 配置...")
+        print("\n🔑 检查 API Key 配置...")
         env_path = PROJECT_ROOT / ".env"
 
         if not env_path.exists():
@@ -234,6 +238,7 @@ class EnvironmentChecker:
             example = PROJECT_ROOT / ".env.example"
             if example.exists():
                 import shutil
+
                 shutil.copy(example, env_path)
                 print(Color.ok("已从 .env.example 创建 .env，请编辑填入 API Key"))
             else:
@@ -262,7 +267,7 @@ class EnvironmentChecker:
 
     def _check_dirs(self) -> None:
         """检查数据目录可写性"""
-        print(f"\n📂 检查数据目录...")
+        print("\n📂 检查数据目录...")
         dirs = [
             PROJECT_ROOT / "data" / "templates",
             PROJECT_ROOT / "data" / "output",
@@ -295,7 +300,7 @@ class EnvironmentChecker:
                 self.errors.append(f"模块导入失败: {module_name} ({e})")
                 print(Color.err(f"导入失败: {module_name}.{attr} — {e}"))
         else:
-            print(Color.ok(f"关键模块导入正常"))
+            print(Color.ok("关键模块导入正常"))
 
     # ── 输出 ──────────────────────────────────────────────
 
@@ -329,14 +334,19 @@ class EnvironmentChecker:
         # 最终判定
         if error_count == 0 and warn_count == 0:
             print(f"\n{Color.GREEN}{Color.BOLD}🎉 环境完美，可以直接启动！{Color.RESET}")
-            print(f"   启动命令: python app.py")
+            print("   启动命令: python app.py")
         elif error_count == 0:
-            print(f"\n{Color.YELLOW}{Color.BOLD}⚠️  环境基本就绪，存在 {warn_count} 个警告，建议修复后再启动。{Color.RESET}")
+            print(
+                f"\n{Color.YELLOW}{Color.BOLD}⚠️  环境基本就绪，存在 {warn_count} 个警告，建议修复后再启动。{Color.RESET}"
+            )
         else:
-            print(f"\n{Color.RED}{Color.BOLD}❌ 环境存在 {error_count} 个严重问题，请先修复再启动。{Color.RESET}")
+            print(
+                f"\n{Color.RED}{Color.BOLD}❌ 环境存在 {error_count} 个严重问题，请先修复再启动。{Color.RESET}"
+            )
 
 
 # ── 入口 ──────────────────────────────────────────────────
+
 
 def main():
     """独立运行入口"""

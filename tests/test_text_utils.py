@@ -366,6 +366,15 @@ class TestTruncateText(unittest.TestCase):
         result = truncate_text("", 10)
         self.assertEqual(result, "")
 
+    def test_limit_shorter_than_ellipsis(self):
+        """max_chars 小于省略号长度时也必须遵守上限（旧实现会超长）"""
+        for limit in (0, 1, 2):
+            result = truncate_text("这是一段很长的文本需要被截断", limit)
+            self.assertLessEqual(
+                len(result), limit,
+                f"max_chars={limit} 时返回 {len(result)} 字符：{result!r}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

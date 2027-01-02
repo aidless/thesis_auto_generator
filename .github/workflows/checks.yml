@@ -24,3 +24,5 @@ jobs:
       - run: python -m pytest -q
       - name: Verify offline cases including knowledge graph statistics
         run: python eval/run_cases.py
+      - name: Offline recompute (no literature APIs, no API key)
+        run: make check

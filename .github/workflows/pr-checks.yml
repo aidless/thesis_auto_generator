@@ -21,3 +21,5 @@ jobs:
 # ci-hardening v2-desoft
       - name: Syntax check (compileall, blocking)
         run: python -m compileall -q .
+      - name: Offline recompute (no literature APIs, no API key)
+        run: make check

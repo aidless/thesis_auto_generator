@@ -35,6 +35,8 @@ jobs:
         run: python -m pytest -q
       - name: check_env.py
         run: python check_env.py
+      - name: Offline recompute (no literature APIs, no API key)
+        run: make check
 
   mutation-control:
     timeout-minutes: 30

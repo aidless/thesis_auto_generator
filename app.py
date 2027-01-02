@@ -29,7 +29,7 @@ if PROJECT_ROOT not in sys.path:
 import gradio as gr
 
 from config import APP_VERSION, load_config
-from ui.tabs import build_ui
+from ui.tabs import APP_CSS, build_ui
 from utils.watermark import (
     ETHICS_NO_FABRICATION,
     ETHICS_NO_PLAGIARISM,
@@ -304,6 +304,8 @@ def main():
     app = create_app(use_async=config.async_mode)
 
     app.launch(
+        theme=gr.themes.Soft(),
+        css=APP_CSS,
         server_name="0.0.0.0",
         server_port=7860,
         share=False,

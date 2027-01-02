@@ -26,6 +26,23 @@ from utils.watermark import (
 )
 
 
+APP_CSS = """
+    .markdown-editor textarea {
+        font-family: 'Consolas', 'Microsoft YaHei', monospace;
+        font-size: 14px;
+    }
+    .api-key-input input {
+        font-family: monospace;
+    }
+    .status-pending { color: #888; }
+    .status-generating { color: #2196F3; }
+    .status-done { color: #4CAF50; }
+    .status-edited { color: #FF9800; }
+    .chapter-preview { border-left: 1px solid #e0e0e0; padding-left: 16px; }
+    footer { visibility: hidden; }
+    """
+
+
 def build_ui(config) -> gr.Blocks:
     """构建完整的 Gradio UI
 
@@ -56,26 +73,8 @@ def build_ui(config) -> gr.Blocks:
         on_plagiarism_check,  # P4 新增
     )
 
-    css = """
-    .markdown-editor textarea {
-        font-family: 'Consolas', 'Microsoft YaHei', monospace;
-        font-size: 14px;
-    }
-    .api-key-input input {
-        font-family: monospace;
-    }
-    .status-pending { color: #888; }
-    .status-generating { color: #2196F3; }
-    .status-done { color: #4CAF50; }
-    .status-edited { color: #FF9800; }
-    .chapter-preview { border-left: 1px solid #e0e0e0; padding-left: 16px; }
-    footer { visibility: hidden; }
-    """
-
     with gr.Blocks(
         title="论文自动生成系统",
-        theme=gr.themes.Soft(),
-        css=css,
     ) as app:
         # ── 全局状态 ──
         # thesis_state: 持有 Thesis 对象（核心状态）

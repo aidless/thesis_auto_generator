@@ -28,8 +28,19 @@ if PROJECT_ROOT not in sys.path:
 
 import gradio as gr
 
-from config import load_config
-from ui.tabs import build_ui
+from config import APP_VERSION, load_config
+from ui.tabs import APP_CSS, build_ui
+from utils.watermark import (
+    ETHICS_NO_FABRICATION,
+    ETHICS_NO_PLAGIARISM,
+    ETHICS_NO_SUBMIT,
+)
+
+
+def print_ethics() -> None:
+    """Print the submission boundary on every entry path."""
+    print(f"  {ETHICS_NO_SUBMIT}。")
+    print(f"  本系统{ETHICS_NO_FABRICATION}，也{ETHICS_NO_PLAGIARISM}。")
 
 
 def create_app(use_async: bool = False) -> gr.Blocks:
@@ -67,7 +78,6 @@ def run_headless_mode(args) -> int:
     from core.models import Thesis, TemplateStyles
     from core.review_engine import ReviewEngine
     from utils.watermark import add_watermark_and_disclaimer
-    from utils.text_utils import estimate_word_count
 
     topic = args.topic
     keywords = [k.strip() for k in args.keywords.split(",") if k.strip()]
@@ -166,7 +176,7 @@ def run_headless_mode(args) -> int:
     # Summary
     total_time = time.time() - total_start
     print(f"\n{'='*60}")
-    print(f"  🎉 生成完成!")
+    print("  🎉 生成完成!")
     print(f"  {'='*60}")
     print(f"  论文: {os.path.abspath(output_path)}")
     if review_path:
@@ -192,8 +202,9 @@ def run_check_mode() -> bool:
     import subprocess
 
     print("=" * 60)
-    print("  论文自动生成系统 v2.0 — 离线体检模式")
+    print(f"  论文自动生成系统 v{APP_VERSION} — 离线体检模式")
     print("  (不启动 Web 服务，仅运行诊断和测试)")
+    print_ethics()
     print("=" * 60)
     print()
 
@@ -245,7 +256,7 @@ def run_check_mode() -> bool:
 
 def main():
     """主入口函数"""
-    parser = argparse.ArgumentParser(description="论文自动生成系统 v2.1")
+    parser = argparse.ArgumentParser(description=f"论文自动生成系统 v{APP_VERSION}")
     parser.add_argument("--async", dest="async_mode", action="store_true", help="启用异步生成模式")
     parser.add_argument("--check", dest="check_mode", action="store_true", help="离线体检模式")
     # --headless 参数
@@ -257,6 +268,7 @@ def main():
     parser.add_argument("--output", type=str, default="", help="输出文件路径")
     parser.add_argument("--review", action="store_true", help="生成后自动运行盲审")
     args = parser.parse_args()
+    print_ethics()
 
     # --headless
     if args.headless:
@@ -278,7 +290,7 @@ def main():
         config.async_mode = True
 
     print("=" * 60)
-    print("  论文自动生成系统 v2.0 (P4)")
+    print(f"  论文自动生成系统 v{APP_VERSION}")
     print("  Thesis Auto Generator")
     print("=" * 60)
     print(f"  LLM 提供商: {config.llm_provider}")
@@ -288,13 +300,12 @@ def main():
     print(f"  默认字数: {config.target_word_count:,}")
     print("=" * 60)
     print()
-    print("  ⚠️ 伦理声明：本工具仅供学习和研究参考，")
-    print("    严禁将生成内容直接作为学位论文提交。")
-    print()
 
     app = create_app(use_async=config.async_mode)
 
     app.launch(
+        theme=gr.themes.Soft(),
+        css=APP_CSS,
         server_name="0.0.0.0",
         server_port=7860,
         share=False,

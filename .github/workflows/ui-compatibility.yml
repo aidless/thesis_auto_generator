@@ -1,0 +1,52 @@
+name: UI compatibility
+on:
+  pull_request:
+    paths:
+      - 'requirements.txt'
+      - 'app.py'
+      - 'ui/**'
+      - '.github/workflows/ui-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Check the declared Gradio floor and install UI dependencies
+        run: |
+          python - <<'PYTHON'
+          import json
+          from urllib.request import urlopen
+          with urlopen("https://pypi.org/pypi/gradio/6.31.0/json", timeout=20) as response:
+              release = json.load(response)
+          assert release["info"]["name"] == "gradio"
+          assert not release["info"]["yanked"] and not release["vulnerabilities"]
+          PYTHON
+          python -m pip install -r requirements-check.txt 'gradio==6.31.0' openai docxtpl markdown openpyxl
+          python -m pip check
+      - name: Build both interfaces without starting a server
+        run: |
+          python - <<'PYTHON'
+          from inspect import signature
+          import gradio as gr
+          from app import APP_CSS, create_app
+          for async_mode in (False, True):
+              demo = create_app(use_async=async_mode)
+              assert isinstance(demo, gr.Blocks)
+              assert len(demo.fns) >= 10
+              signature(demo.launch).bind(theme=gr.themes.Soft(), css=APP_CSS, server_name="127.0.0.1",
+                                          server_port=7860, share=False, show_error=True)
+              demo.close()
+          PYTHON
+          make check

@@ -1,88 +1,53 @@
-# 论文自动生成系统 (Thesis Auto Generator)
+# 论文自动生成系统 v2.2
+
+毕业论文章节多、格式严，用大模型直接续写很容易交出一份看起来像论文、却不能提交的稿子。
+本仓库是本地初稿工具：主题和关键词进去，出来一份带水印的 DOCX。
+严禁将生成内容直接作为学位论文提交。本系统不能防止编造数据，也不能防止抄袭。
+
+离线 `make check` 复算下表，不调用 DeepSeek、Semantic Scholar 或 Crossref，也不需要 API key。限度：表内只有单元测试、版本，以及 git 是否跟踪了生成日志；它不测量成稿质量，不证明文献真实，也不证明费用或盲审分数。
+
+<!-- CHECK:BEGIN -->
+| key | value |
+| --- | --- |
+| unittest_passed | 206 |
+| unittest_failed | 0 |
+| unittest_errors | 0 |
+| unittest_skipped | 0 |
+| test_files | 10 |
+| test_functions | 207 |
+| tracked_output_files | 0 |
+| tracked_e2e_logs | 0 |
+| tracked_review_files | 0 |
+| ethics_clauses | 3 |
+| app_version | 2.2 |
+
+当前套件有 10 个测试文件，207 项单测。只有 pytest 会额外收集使用 monkeypatch 的环境检查，unittest 的通过数单独列在上表。
+
+历史报告记录了 189 项单测。此数仅用于核对原始报告的表头。
+
+| 来源 | 记录值 | 文件与行号 |
+| --- | --- | --- |
+| Report header test count | 189 | `docs/system-report.md:3` |
+<!-- CHECK:END -->
 
 [![CI](https://github.com/aidless/thesis_auto_generator/actions/workflows/checks.yml/badge.svg)](https://github.com/aidless/thesis_auto_generator/actions/workflows/checks.yml)
-
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **AI 学术写作引擎 v2.2** — 输入主题 + 关键词，自动生成毕业论文
-
-## 功能
-
-- 📋 **大纲生成**: LLM 自动生成完整论文章节结构
-- ✍️ **逐章生成**: 上下文连贯的正文 + 强制表格呈现 + 论证句式优化
-- 📚 **真实文献**: Semantic Scholar / Crossref API 检索 + LRU 缓存 + 关键词智能过滤
-- 🎓 **多智能体盲审**: 创新性 / 方法 / 规范性三 Agent 并行评审 + 证据注入联动
-- 🕸️ **知识图谱**: NetworkX PageRank + 社区检测 + 批判性综述
-- 📊 **统计洞察**: StatsEngine 检验推荐 + APA 表述 + 可复现检查
-- 🔍 **查重预检**: SimHash + 句向量 + 内部自比对
-- 📄 **DOCX 输出**: 三线表 / 公式渲染 / 图表 / 多模板 / 水印 / 免责声明
-- 🤖 **AI 参与度标记**: A/B/C 三层级段落标记
-
-## 快速开始
+## 复算
 
 ```bash
-pip install -r requirements.txt
-cp .env.example .env  # 填入 DEEPSEEK_API_KEY
-
-# 图形界面
-python app.py
-
-# 命令行一键生成
-python app.py --headless --topic "你的论文主题" --keywords "关键词" --review
-
-# 环境体检
-python app.py --check
+make check
 ```
 
-## 测试
+第一次运行若缺少文档库或 dotenv，Makefile 会按 `requirements-check.txt` 安装。在线生成脚本和环境诊断都不是这个结果，说明见 `FAILURE_MODES.md`。
 
-```bash
-python -m pytest tests/ -v  # 189 tests
-```
+## 撤回
 
-## Results（真实数字）
+历史生成的字数、耗时、表格数、文献数、费用和盲审分数已从本页撤回。原因、缺哪些文件、以及 `docs/system-report.md` 里留下的叙述，写在 `FAILURE_MODES.md`。
 
-以下数字全部来自已提交的 `docs/system-report.md`（2026-06-08 实测，189/189 测试通过），
-本 README 未重新跑生成链路（需 DeepSeek API key，单篇 3–4 分钟）。
+## 代码在哪
 
-**三次真实端到端生成**（同一主题「码头船只出行管理」）：
-
-| 指标 | 第 1 次 (v2.0) | 第 2 次 (v2.0) | 第 3 次 (v2.1) |
-|------|:---:|:---:|:---:|
-| 总字数 | 17,056 | 17,486 | **18,809** |
-| 总耗时 | 201s | 207s | **256s** |
-| DOCX 表格数 | 0 | 1 | **6** |
-| 含论证句式 | N/A | N/A | **3/6** |
-| 空洞表达 | N/A | N/A | **0** |
-| 参考文献 | 16 | 15 | 12* |
-| 成本 | ¥0.06 | ¥0.05 | ¥0.06 |
-
-*\*第 3 次 Semantic Scholar 连续 429 限流，非代码问题*
-
-**多智能体盲审评分**（同一 v2.1 产物）：
-
-| Agent | 评分 | 判定 | 关键意见 |
-|-------|:---:|------|----------|
-| 创新性 | 16/10 | reject | 「未提出新的科学问题或理论模型，是工程项目描述」 |
-| 方法 | 32/10 | major_revision | 「缺乏对比实验，数据呈现 8/10（新维度生效）」 |
-| 规范性 | 27/10 | major_revision | 「参考文献列表缺失，逻辑结构 8/10」 |
-
-盲审 Agent 能诚实区分「工程报告」与「学术研究」，不输出模板化好评——这是本系统
-刻意保留的行为（评分权重未向「好看」校准）。
-
-**成本**：单篇 ≈ ¥0.05–0.06（~32k token：输入 ~8–10k，输出 ~22–24k；DeepSeek 输入 ¥1/百万、输出 ¥2/百万）。
-
-## Limits（限制与适用边界）
-
-- **严禁将生成内容直接作为学位论文提交**。本工具定位是论文初稿生成与学术质量自检，
-  盲审结果（上表）本身就给出了 reject / major_revision 判定。
-- LLM 可能编造实验数据；Prompt 已要求「引用真实数据」但无法完全杜绝，使用者必须逐条核实。
-- Semantic Scholar 免费 API 限流（429）时依赖 Crossref 回退 + LRU 缓存；文献数可能因此减少。
-- 图表中文显示依赖系统字体；sentence-transformers 首次下载约 500MB（轻量 SimHash 回退不依赖模型）。
-- Python 3.13 需手动 patch pyaudioop，`check_env.py` 会给出修复命令。
-- 生成产物不入库：`data/output/` 在 `.gitignore` 中，仓库内没有示例 docx。
-- 完整限制表与改进方向见 `docs/system-report.md` §9。
-
-## 成本
-
-DeepSeek API: ~¥0.06 / 篇 (15,000字)
+- `config.py` 的 `APP_VERSION` 是唯一版本字符串
+- `utils/watermark.py` 把水印和免责声明写进 DOCX
+- `tests/` 是上表的单元测试，使用预制响应，不访问模型 API
+- `core/reference_fetcher.py` 是文献客户端，本检查不调用它

@@ -5,7 +5,7 @@
 """
 
 import re
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Tuple
 
 
 def count_chinese_chars(text: str) -> int:
@@ -183,6 +183,11 @@ def truncate_text(text: str, max_chars: int, ellipsis: str = "...") -> str:
     Returns:
         str: 截断后的文本
     """
+    if max_chars <= 0:
+        return ""
     if len(text) <= max_chars:
         return text
+    # 省略号本身不短于预算时退化为硬截断，保证 len(result) <= max_chars
+    if len(ellipsis) >= max_chars:
+        return text[:max_chars]
     return text[:max_chars - len(ellipsis)] + ellipsis

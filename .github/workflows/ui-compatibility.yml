@@ -28,12 +28,13 @@ jobs:
           python - <<'PYTHON'
           import json
           from urllib.request import urlopen
-          with urlopen("https://pypi.org/pypi/gradio/6.31.0/json", timeout=20) as response:
+          with urlopen("https://pypi.org/pypi/gradio/6.34.0/json", timeout=20) as response:
               release = json.load(response)
           assert release["info"]["name"] == "gradio"
+          print("Version", release["info"]["version"], "yanked", release["info"]["yanked"], "advisories", [v["id"] for v in release["vulnerabilities"]])
           assert not release["info"]["yanked"] and not release["vulnerabilities"]
           PYTHON
-          python -m pip install -r requirements-check.txt 'gradio==6.31.0' openai docxtpl markdown openpyxl
+          python -m pip install -r requirements-check.txt 'gradio==6.34.0' openai docxtpl markdown openpyxl
           python -m pip check
       - name: Build both interfaces without starting a server
         run: |

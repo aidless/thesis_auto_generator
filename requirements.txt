@@ -15,7 +15,7 @@ redis>=8.1.0
 # ── P2 新增 ──
 matplotlib>=3.8,<4.0
 # ── P3 新增 ──
-networkx>=3.2
+networkx>=3.7
 # ── P4 新增 ──
 scipy>=1.12,<2.0
 sentence-transformers>=2.7

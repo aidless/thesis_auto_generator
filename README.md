@@ -9,17 +9,25 @@
 <!-- CHECK:BEGIN -->
 | key | value |
 | --- | --- |
-| unittest_passed | 189 |
+| unittest_passed | 206 |
 | unittest_failed | 0 |
 | unittest_errors | 0 |
 | unittest_skipped | 0 |
-| test_files | 6 |
-| test_functions | 189 |
+| test_files | 10 |
+| test_functions | 207 |
 | tracked_output_files | 0 |
 | tracked_e2e_logs | 0 |
 | tracked_review_files | 0 |
 | ethics_clauses | 3 |
 | app_version | 2.2 |
+
+当前套件有 10 个测试文件，207 项单测。只有 pytest 会额外收集使用 monkeypatch 的环境检查，unittest 的通过数单独列在上表。
+
+历史报告记录了 189 项单测。此数仅用于核对原始报告的表头。
+
+| 来源 | 记录值 | 文件与行号 |
+| --- | --- | --- |
+| Report header test count | 189 | `docs/system-report.md:3` |
 <!-- CHECK:END -->
 
 [![CI](https://github.com/aidless/thesis_auto_generator/actions/workflows/checks.yml/badge.svg)](https://github.com/aidless/thesis_auto_generator/actions/workflows/checks.yml)

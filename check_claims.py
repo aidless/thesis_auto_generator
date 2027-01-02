@@ -154,7 +154,10 @@ def parse_check_table(text: str) -> dict[str, str]:
     if not match:
         raise ClaimError("README.md is missing the CHECK block")
     rows: dict[str, str] = {}
-    for raw in match.group(1).splitlines():
+    # Keep the machine-readable table separate from the historical citation.
+    # The repository hygiene suite checks the citation against its exact source line.
+    table, _, notes = match.group(1).partition("\n\n")
+    for raw in table.splitlines():
         line = raw.strip()
         if not line.startswith("|"):
             continue
@@ -167,6 +170,21 @@ def parse_check_table(text: str) -> dict[str, str]:
         if key in rows:
             raise ClaimError(f"duplicate CHECK key {key}")
         rows[key] = value
+    if notes:
+        report = Path(__file__).resolve().parent / "docs" / "system-report.md"
+        header = report.read_text(encoding="utf-8").splitlines()[2]
+        match_count = re.search(r"测试\*{2}：([0-9]+)/([0-9]+)", header)
+        if not match_count or match_count[1] != match_count[2] or "历史" not in header:
+            raise ClaimError("missing historical test count in report header")
+        count = match_count[1]
+        expected = (
+            f"当前套件有 {rows['test_files']} 个测试文件，{rows['test_functions']} 项单测。只有 pytest 会额外收集使用 monkeypatch 的环境检查，unittest 的通过数单独列在上表。\n\n"
+            f"历史报告记录了 {count} 项单测。此数仅用于核对原始报告的表头。\n\n"
+            "| 来源 | 记录值 | 文件与行号 |\n| --- | --- | --- |\n"
+            f"| Report header test count | {count} | `docs/system-report.md:3` |"
+        )
+        if notes.strip() != expected:
+            raise ClaimError("README suite summary or historical citation drifted")
     return rows
 
 

@@ -11,6 +11,7 @@
 import sys
 import os
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -195,5 +196,60 @@ class TestConstants(unittest.TestCase):
         self.assertIsInstance(config.TEMPLATE_DIR, str)
 
 
+class TestBlankEnvValues(unittest.TestCase):
+    """空字符串环境变量（`.env` 里 `KEY=` 形式）不得让加载崩，回落默认值。"""
+
+    def test_blank_max_tokens_falls_back(self):
+        with mock.patch.dict(os.environ, {"MAX_TOKENS_PER_CHAPTER": ""}):
+            cfg = config.load_config()
+        self.assertEqual(cfg.max_tokens_per_chapter, 4096)
+
+    def test_blank_word_count_falls_back(self):
+        with mock.patch.dict(os.environ, {"DEFAULT_WORD_COUNT": "  "}):
+            cfg = config.load_config()
+        self.assertEqual(cfg.target_word_count, 15000)
+
+    def test_blank_temperature_falls_back(self):
+        with mock.patch.dict(os.environ, {"DEFAULT_TEMPERATURE": ""}):
+            cfg = config.load_config()
+        self.assertEqual(cfg.temperature, 0.7)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvBool(unittest.TestCase):
+    """ASYNC_MODE 等布尔环境变量：空=默认、on/yes/1=True、0/off=False、乱写=ValueError。"""
+
+    def setUp(self):
+        self._saved = os.environ.get("ASYNC_MODE")
+
+    def tearDown(self):
+        if self._saved is None:
+            os.environ.pop("ASYNC_MODE", None)
+        else:
+            os.environ["ASYNC_MODE"] = self._saved
+
+    def _cfg(self, value):
+        if value is None:
+            os.environ.pop("ASYNC_MODE", None)
+        else:
+            os.environ["ASYNC_MODE"] = value
+        return config.load_config()
+
+    def test_blank_falls_back_to_default(self):
+        self.assertFalse(self._cfg("").async_mode)
+        self.assertFalse(self._cfg("   ").async_mode)
+
+    def test_truthy_spellings(self):
+        for v in ("1", "true", "TRUE", "yes", "on"):
+            self.assertTrue(self._cfg(v).async_mode, v)
+
+    def test_falsy_spellings(self):
+        for v in ("0", "false", "no", "off"):
+            self.assertFalse(self._cfg(v).async_mode, v)
+
+    def test_unknown_value_is_loud(self):
+        with self.assertRaises(ValueError):
+            self._cfg("maybe")

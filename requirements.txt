@@ -1,16 +1,17 @@
-gradio>=4.0,<5.0
-openai>=1.0
+gradio>=5.0,<6.0
+openai>=3.46.0
 python-docx>=1.0,<2.0
 docxtpl>=0.16,<1.0
-requests>=2.31
+requests>=2.34.2
 crossref-commons>=0.0.7
 python-dotenv>=1.0
-markdown>=3.5
+markdown>=3.5; python_version < "3.11"
+markdown>=3.11.3; python_version >= "3.11"
 # ── P1 新增 ──
 openpyxl>=3.1
-Pillow>=10.0
+Pillow>=11.0
 celery>=5.3
-redis>=5.0
+redis>=8.1.0
 # ── P2 新增 ──
 matplotlib>=3.8,<4.0
 # ── P3 新增 ──

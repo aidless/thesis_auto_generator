@@ -205,9 +205,12 @@ class StatsEngine:
                 result = {"test": "独立样本 t 检验", "statistic": round(stat, 3), "p_value": round(p, 4),
                          "df": df, "cohens_d": round(d, 2),
                          "significant": p < 0.05}
+                # 显著性措辞必须跟着 p 值走：原实现两个分支都拼 '无显著'，
+                # p=0.000 的显著结果也被写成「无显著组间差异」（2026-12-05 复现）。
+                sig_text = "存在显著" if p < 0.05 else "无显著"
                 result["apa_text"] = (
-                    f"独立样本 t 检验显示两{chr(39) if p < 0.05 else chr(39)}无显著"
-                    f"{chr(39)}组间差异，t({df})={stat:.2f}, p={p:.3f}"
+                    f"独立样本 t 检验显示两组间差异{sig_text}，"
+                    f"t({df})={stat:.2f}, p={p:.3f}"
                     + (f", Cohen's d={d:.2f}" if d else "")
                 )
                 return result

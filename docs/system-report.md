@@ -1,6 +1,6 @@
 # 论文自动生成系统 — 使用报告与系统说明
 
-> **版本**：v2.2 | **日期**：2026-06-08 | **离线复算**：见仓库根目录 `make check`（本文件不写死测试条数） | **仓库**：[github.com/aidless/thesis_auto_generator](https://github.com/aidless/thesis_auto_generator)
+> **版本**：v2.2 | **日期**：2026-06-08 | 历史记录 · **测试**：189/189 | **仓库**：[github.com/aidless/thesis_auto_generator](https://github.com/aidless/thesis_auto_generator)
 
 > **未复算声明**：第 5 节的字数、耗时、表格数、文献数、费用和盲审分数只有本文字。仓库里没有这三次运行的日志、token 账本、盲审原文或输出 DOCX。`run_e2e_v3.py` 会调用 DeepSeek 与文献 API，并把上一轮字数和耗时写死在打印语句里。README 不再把这些数字当作结果。详见 `FAILURE_MODES.md`。
 

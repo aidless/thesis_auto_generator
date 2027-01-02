@@ -53,3 +53,5 @@
 ## 密钥与路径
 
 `.env` 被 git 忽略。`.env.example` 里的 key 是空的。测试使用假的 `sk-test` 字符串。没有发现写死的本机用户目录。`data/templates/` 里的 docx 是样式来源，不是上面三次生成的产物，本检查没有把它们的正文当成结果。
+
+[历史使用说明与结果（非当前验收数据）](https://github.com/aidless/thesis_auto_generator/blob/4052449747a68f4ca090fd5da3775baea92457e2/README.md)
